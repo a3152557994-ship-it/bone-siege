@@ -1,0 +1,10 @@
+node_modules
+dist
+art/vendor/adventurers
+art/vendor/skeletons
+art/vendor/polyhaven
+evidence/*.png
+evidence/*.mp4
+*.blend1
+art/vendor/halloween
+art/vendor/dungeon
