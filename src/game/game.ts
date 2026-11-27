@@ -132,6 +132,7 @@ export class Game {
   private pendingLevels = 0;
   private victoryT = -1;
   private nextId = 1;
+  private recentDeaths: { x: number; z: number; t: number }[] = [];
   private wallBreaks = 0;
 
   // systems
@@ -342,6 +343,7 @@ export class Game {
     this.freeze = 0;
     this.slow = 0;
     this.wallBreaks = 0;
+    this.recentDeaths = [];
   }
 
   toMenu() {
@@ -876,10 +878,15 @@ export class Game {
       if (r < 0.7) p.set((this.rng() - 0.5) * 28, 0, ARENA_NORTH - 2 - this.rng() * 4);
       else p.set((this.rng() < 0.5 ? -1 : 1) * (ARENA_X + 3), 0, ARENA_NORTH + this.rng() * 22);
     } else if (where === 'grave') {
-      // rise from the graveyard, never right on top of the hero
-      for (let i = 0; i < 8; i++) {
+      // rise from the graveyard: never near the hero and never on a fresh corpse (no "zombie revive" illusion)
+      let okSpot = false;
+      for (let i = 0; i < 10 && !okSpot; i++) {
         p.set((this.rng() - 0.5) * 26, 0, -24 + this.rng() * 16);
-        if (Math.hypot(p.x - h.x, p.z - h.z) > 8) break;
+        okSpot = Math.hypot(p.x - h.x, p.z - h.z) > 8 && !this.recentDeaths.some((d) => this.time - d.t < 3 && Math.hypot(p.x - d.x, p.z - d.z) < 3.5);
+      }
+      if (!okSpot) {
+        where = 'edge';
+        p.set((this.rng() - 0.5) * 28, 0, ARENA_NORTH - 2 - this.rng() * 4);
       }
     } else if (where === 'crypt') {
       p.set(0, 0, ARENA_NORTH + 1);
@@ -955,6 +962,8 @@ export class Game {
     e.st = 0;
     e.anim.play(this.rng() < 0.5 ? 'Death_A' : 'Death_B', false, 0.08, e.boss ? 0.7 : 1.3, true);
     this.kills++;
+    this.recentDeaths.push({ x: e.root.position.x, z: e.root.position.z, t: this.time });
+    if (this.recentDeaths.length > 120) this.recentDeaths.splice(0, this.recentDeaths.length - 120);
     this.combo++;
     this.comboT = 2.2;
     const p = e.root.position;

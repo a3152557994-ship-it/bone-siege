@@ -30,7 +30,10 @@ export async function showRewarded(placement: Placement): Promise<boolean> {
   }
   const api = h === 'tt' ? tt : wx;
   const unit = AD_UNITS[h][placement];
-  if (!unit) return true;
+  if (!unit) {
+    console.warn(`[ads] missing ${h} rewarded unit for ${placement}; fill AD_UNITS before release`);
+    return false;
+  }
   return new Promise((resolve) => {
     const ad = api.createRewardedVideoAd({ adUnitId: unit });
     const onClose = (res: { isEnded?: boolean }) => {
@@ -38,6 +41,10 @@ export async function showRewarded(placement: Placement): Promise<boolean> {
       resolve(!!res?.isEnded);
     };
     ad.onClose(onClose);
+    ad.onError?.(() => {
+      api.showToast?.({ title: '广告暂不可用，请稍后再试', icon: 'none' });
+      resolve(false);
+    });
     ad.show().catch(() => ad.load().then(() => ad.show()).catch(() => resolve(false)));
   });
 }
